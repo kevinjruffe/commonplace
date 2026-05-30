@@ -1,0 +1,331 @@
+import type { CreateQuoteInput, Quote } from "@commonplace/contracts";
+import { BookOpen, ChevronLeft, ChevronRight, Command, Edit3, Plus, Search, Shuffle, Trash2 } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import * as api from "./api";
+
+export function App() {
+  const [user, setUser] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>("random");
+  const [filter, setFilter] = useState<ReaderFilter>({});
+  const [randomQuote, setRandomQuote] = useState<Quote | null>(null);
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [index, setIndex] = useState(0);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [editorQuote, setEditorQuote] = useState<Quote | "new" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const sequentialQuote = quotes[index] ?? null;
+
+  const loadRandom = useCallback(async () => {
+    setError(null);
+    try {
+      setRandomQuote(await api.fetchRandomQuote(filterToParams(filter)));
+    } catch (err) {
+      setRandomQuote(null);
+      setError(err instanceof Error ? err.message : "Could not load a quote");
+    }
+  }, [filter]);
+
+  const loadSequential = useCallback(async () => {
+    setError(null);
+    try {
+      const nextQuotes = await api.fetchQuotes(filterToParams(filter));
+      setQuotes(nextQuotes);
+      setIndex(0);
+    } catch (err) {
+      setQuotes([]);
+      setError(err instanceof Error ? err.message : "Could not load quotes");
+    }
+  }, [filter]);
+
+  useEffect(() => {
+    api.getMe().then((me) => setUser(me.email)).catch(() => setUser(null));
+  }, []);
+
+  useEffect(() => {
+    if (user) void loadRandom();
+  }, [loadRandom, user]);
+
+  useEffect(() => {
+    if (user && mode === "sequential") void loadSequential();
+  }, [loadSequential, mode, user]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCommandOpen(true);
+      }
+      if (mode === "sequential" && event.key === "ArrowRight") setIndex((value) => Math.min(quotes.length - 1, value + 1));
+      if (mode === "sequential" && event.key === "ArrowLeft") setIndex((value) => Math.max(0, value - 1));
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mode, quotes.length]);
+
+  if (!user) {
+    return <Login onLogin={setUser} />;
+  }
+
+  const activeQuote = mode === "random" ? randomQuote : sequentialQuote;
+
+  return (
+    <main className="shell">
+      <header className="topbar">
+        <button className="brand" onClick={() => setMode("random")} aria-label="Open random reader">
+          <BookOpen size={18} />
+          <span>Commonplace</span>
+        </button>
+        <div className="toolbar">
+          <button onClick={() => setEditorQuote("new")} aria-label="Add quote" title="Add quote">
+            <Plus size={18} />
+          </button>
+          <button onClick={() => setCommandOpen(true)} aria-label="Open command search" title="Command search">
+            <Command size={18} />
+          </button>
+        </div>
+      </header>
+
+      <section className="reader">
+        <div className="readerNav">
+          <button className={mode === "random" ? "active" : ""} onClick={() => setMode("random")}>
+            Random
+          </button>
+          <button className={mode === "sequential" ? "active" : ""} onClick={() => setMode("sequential")}>
+            Sequential
+          </button>
+        </div>
+
+        {filter.label && (
+          <button className="filterPill" onClick={() => setFilter({})}>
+            {filter.label} x
+          </button>
+        )}
+
+        {error && <p className="empty">{error === "No quotes found" ? "No quotes yet." : error}</p>}
+        {!error && activeQuote && <QuoteView quote={activeQuote} onEdit={setEditorQuote} onDelete={async () => activeQuote && handleDelete(activeQuote)} />}
+        {!error && !activeQuote && <p className="empty">Add a quote to begin.</p>}
+
+        <div className="readerActions">
+          {mode === "random" ? (
+            <button className="primary" onClick={loadRandom}>
+              <Shuffle size={18} />
+              Another
+            </button>
+          ) : (
+            <>
+              <button onClick={() => setIndex((value) => Math.max(0, value - 1))} disabled={index === 0}>
+                <ChevronLeft size={18} />
+                Previous
+              </button>
+              <span className="count">{quotes.length ? `${index + 1} / ${quotes.length}` : "0 / 0"}</span>
+              <button onClick={() => setIndex((value) => Math.min(quotes.length - 1, value + 1))} disabled={index >= quotes.length - 1}>
+                Next
+                <ChevronRight size={18} />
+              </button>
+            </>
+          )}
+        </div>
+      </section>
+
+      {commandOpen && (
+        <CommandDialog
+          onClose={() => setCommandOpen(false)}
+          onAdd={() => setEditorQuote("new")}
+          onSelectFilter={(nextFilter) => {
+            setFilter(nextFilter);
+            setMode("random");
+          }}
+          onSelectQuote={(quote) => {
+            setRandomQuote(quote);
+            setMode("random");
+          }}
+        />
+      )}
+      {editorQuote && (
+        <QuoteDialog
+          quote={editorQuote === "new" ? null : editorQuote}
+          onClose={() => setEditorQuote(null)}
+          onSave={(quote) => {
+            setRandomQuote(quote);
+            setEditorQuote(null);
+            if (mode === "sequential") void loadSequential();
+          }}
+        />
+      )}
+    </main>
+  );
+
+  async function handleDelete(quote: Quote) {
+    await api.removeQuote(quote.id);
+    setRandomQuote(null);
+    if (mode === "random") await loadRandom();
+    if (mode === "sequential") await loadSequential();
+  }
+}
+
+type Mode = "random" | "sequential";
+type ReaderFilter = { tag?: string; author?: string; source?: string; label?: string };
+
+function QuoteView({ quote, onEdit, onDelete }: { quote: Quote; onEdit: (quote: Quote) => void; onDelete: () => void }) {
+  const quoteSize = getQuoteSize(quote.text);
+
+  return (
+    <article className="quote" style={{ "--quote-size": quoteSize } as React.CSSProperties}>
+      <blockquote>{quote.text}</blockquote>
+      <footer>
+        <span>{quote.author ?? "Unknown author"}</span>
+        {quote.source && <cite>{quote.source}</cite>}
+      </footer>
+      <div className="quoteTools">
+        <button onClick={() => onEdit(quote)} aria-label="Edit quote" title="Edit quote">
+          <Edit3 size={17} />
+        </button>
+        <button onClick={onDelete} aria-label="Delete quote" title="Delete quote">
+          <Trash2 size={17} />
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function getQuoteSize(text: string) {
+  const length = text.trim().length;
+
+  if (length < 80) return "clamp(2.9rem, 7vw, 5.6rem)";
+  if (length < 180) return "clamp(2.35rem, 5.5vw, 4.4rem)";
+  if (length < 320) return "clamp(1.85rem, 4.2vw, 3.3rem)";
+  return "clamp(1.45rem, 3.2vw, 2.35rem)";
+}
+
+function Login({ onLogin }: { onLogin: (email: string) => void }) {
+  const [email, setEmail] = useState("reader@example.com");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    try {
+      await api.login(email, password);
+      onLogin(email);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not log in");
+    }
+  }
+
+  return (
+    <main className="login">
+      <form onSubmit={onSubmit}>
+        <h1>Commonplace</h1>
+        <label>
+          Email
+          <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" required />
+        </label>
+        <label>
+          Password
+          <input value={password} onChange={(event) => setPassword(event.target.value)} type="password" minLength={8} required />
+        </label>
+        {error && <p className="formError">{error}</p>}
+        <button className="primary">Enter</button>
+      </form>
+    </main>
+  );
+}
+
+function CommandDialog(props: {
+  onAdd: () => void;
+  onClose: () => void;
+  onSelectFilter: (filter: ReaderFilter) => void;
+  onSelectQuote: (quote: Quote) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [result, setResult] = useState<{ quotes: Quote[]; authors: string[]; sources: string[]; tags: { name: string; slug: string }[] }>({
+    quotes: [],
+    authors: [],
+    sources: [],
+    tags: []
+  });
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      if (query.trim()) void api.search(query).then(setResult);
+    }, 150);
+    return () => window.clearTimeout(timeout);
+  }, [query]);
+
+  return (
+    <div className="overlay" role="dialog" aria-modal="true">
+      <div className="command">
+        <div className="searchBox">
+          <Search size={18} />
+          <input autoFocus placeholder="Search quotes, authors, tags, sources..." value={query} onChange={(event) => setQuery(event.target.value)} />
+        </div>
+        <button className="commandRow" onClick={props.onAdd}>
+          <Plus size={17} /> Add quote
+        </button>
+        {result.quotes.map((quote) => (
+          <button key={quote.id} className="commandRow" onClick={() => props.onSelectQuote(quote)}>
+            <BookOpen size={17} /> {quote.text.slice(0, 100)}
+          </button>
+        ))}
+        {result.authors.map((author) => (
+          <button key={author} className="commandRow" onClick={() => props.onSelectFilter({ author, label: `Author: ${author}` })}>
+            Author: {author}
+          </button>
+        ))}
+        {result.sources.map((source) => (
+          <button key={source} className="commandRow" onClick={() => props.onSelectFilter({ source, label: `Source: ${source}` })}>
+            Source: {source}
+          </button>
+        ))}
+        {result.tags.map((tag) => (
+          <button key={tag.slug} className="commandRow" onClick={() => props.onSelectFilter({ tag: tag.slug, label: `Tag: ${tag.name}` })}>
+            Tag: {tag.name}
+          </button>
+        ))}
+        <button className="ghost" onClick={props.onClose}>
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function QuoteDialog({ quote, onClose, onSave }: { quote: Quote | null; onClose: () => void; onSave: (quote: Quote) => void }) {
+  const [text, setText] = useState(quote?.text ?? "");
+  const [author, setAuthor] = useState(quote?.author ?? "");
+  const [source, setSource] = useState(quote?.source ?? "");
+  const [tags, setTags] = useState(quote?.tags.map((tag) => tag.name).join(", ") ?? "");
+  const payload = useMemo<CreateQuoteInput>(() => ({ text, author, source, tags: tags.split(",").map((tag) => tag.trim()).filter(Boolean) }), [author, source, tags, text]);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    onSave(quote ? await api.updateQuote(quote.id, payload) : await api.createQuote(payload));
+  }
+
+  return (
+    <div className="overlay" role="dialog" aria-modal="true">
+      <form className="editor" onSubmit={onSubmit}>
+        <textarea autoFocus value={text} onChange={(event) => setText(event.target.value)} required />
+        <div className="fieldGrid">
+          <input placeholder="Author" value={author} onChange={(event) => setAuthor(event.target.value)} />
+          <input placeholder="Source" value={source} onChange={(event) => setSource(event.target.value)} />
+        </div>
+        <input placeholder="Tags, separated by commas" value={tags} onChange={(event) => setTags(event.target.value)} />
+        <div className="dialogActions">
+          <button type="button" className="ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="primary">{quote ? "Save" : "Add"}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function filterToParams(filter: ReaderFilter): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filter.tag) params.set("tag", filter.tag);
+  if (filter.author) params.set("author", filter.author);
+  if (filter.source) params.set("source", filter.source);
+  return params;
+}

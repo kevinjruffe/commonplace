@@ -1,0 +1,253 @@
+:root {
+  color: #261f1a;
+  background: #f8f4ed;
+  font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  font-synthesis: none;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  align-items: center;
+  background: transparent;
+  border: 1px solid #d8ccbb;
+  border-radius: 6px;
+  color: #332a22;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 0.45rem;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.75rem;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.shell {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.topbar {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+}
+
+.brand {
+  border: 0;
+  font-weight: 700;
+}
+
+.toolbar,
+.readerActions,
+.dialogActions,
+.quoteTools {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.reader {
+  align-content: center;
+  display: grid;
+  gap: 1.2rem;
+  justify-items: center;
+  min-height: calc(100vh - 5rem);
+  padding: 1rem clamp(1rem, 5vw, 4rem) 4rem;
+}
+
+.readerNav {
+  background: #eee6da;
+  border: 1px solid #ded2c1;
+  border-radius: 8px;
+  display: flex;
+  padding: 0.25rem;
+}
+
+.readerNav button {
+  border: 0;
+  min-height: 2rem;
+}
+
+.readerNav .active {
+  background: #fffaf3;
+}
+
+.filterPill {
+  background: #fffaf3;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.85rem;
+}
+
+.quote {
+  max-width: 830px;
+  position: relative;
+  text-align: center;
+  width: 100%;
+}
+
+.quote blockquote {
+  font-size: var(--quote-size, clamp(2rem, 6vw, 4.6rem));
+  letter-spacing: 0;
+  line-height: 1.08;
+  margin: 0;
+}
+
+.quote footer {
+  color: #685b4d;
+  display: grid;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  gap: 0.3rem;
+  justify-items: center;
+  margin-top: 1.5rem;
+}
+
+.quote cite {
+  font-style: normal;
+}
+
+.quoteTools {
+  justify-content: center;
+  margin-top: 1.25rem;
+}
+
+.primary {
+  background: #2e4739;
+  border-color: #2e4739;
+  color: #fffaf3;
+}
+
+.ghost {
+  border-color: transparent;
+}
+
+.count,
+.empty,
+.formError {
+  color: #756858;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.login {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 1rem;
+}
+
+.login form,
+.editor,
+.command {
+  background: #fffaf3;
+  border: 1px solid #ddd0be;
+  border-radius: 8px;
+  box-shadow: 0 24px 80px rgba(43, 35, 27, 0.14);
+  display: grid;
+  gap: 1rem;
+  width: min(100%, 460px);
+  padding: 1.4rem;
+}
+
+label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+input,
+textarea {
+  background: #fffdf8;
+  border: 1px solid #d6cab9;
+  border-radius: 6px;
+  color: #2c251f;
+  padding: 0.7rem 0.8rem;
+  width: 100%;
+}
+
+textarea {
+  min-height: 13rem;
+  resize: vertical;
+}
+
+.overlay {
+  background: rgba(38, 31, 26, 0.25);
+  display: grid;
+  inset: 0;
+  padding: 1rem;
+  place-items: center;
+  position: fixed;
+  z-index: 10;
+}
+
+.command {
+  align-content: start;
+  max-height: min(680px, calc(100vh - 2rem));
+  overflow: auto;
+  width: min(100%, 640px);
+}
+
+.searchBox {
+  align-items: center;
+  display: flex;
+  gap: 0.65rem;
+}
+
+.searchBox input {
+  border: 0;
+  border-bottom: 1px solid #d8ccbb;
+  border-radius: 0;
+}
+
+.commandRow {
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+}
+
+.fieldGrid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 650px) {
+  .topbar {
+    padding: 0.75rem;
+  }
+
+  .brand span {
+    display: none;
+  }
+
+  .reader {
+    align-content: start;
+    padding-top: 2rem;
+  }
+
+  .quote blockquote {
+    font-size: min(var(--quote-size, 2.1rem), 2.7rem);
+  }
+
+  .fieldGrid,
+  .readerActions {
+    grid-template-columns: 1fr;
+  }
+}

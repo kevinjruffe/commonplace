@@ -1,0 +1,30 @@
+{
+  "name": "@commonplace/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "nodemon --watch src --ext ts --delay 500ms --signal SIGTERM --exec \"tsx src/server.ts\"",
+    "test": "vitest run -c vitest.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@commonplace/contracts": "file:../../packages/contracts",
+    "@hono/node-server": "^1.14.4",
+    "@hono/zod-openapi": "^0.19.10",
+    "dotenv": "17.4.2",
+    "drizzle-orm": "^0.44.2",
+    "hono": "^4.8.3",
+    "pg": "^8.16.3",
+    "zod": "^3.25.67"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.10",
+    "@types/pg": "^8.15.4",
+    "nodemon": "3.1.14",
+    "tsx": "^4.20.3",
+    "vitest": "^3.2.4"
+  }
+}
