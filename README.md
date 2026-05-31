@@ -1,6 +1,13 @@
 # Commonplace
 
-A private quote collection app with a reader-first React interface, Hono API, Postgres persistence, Drizzle migrations, cookie sessions, bearer API tokens, and OpenAPI docs.
+A private quote collection app with a reader-first dynamic.
+
+## Stack
+
+* React interface
+* Hono API
+* Postgres DB
+* Drizzle ORM
 
 ## Quick Start
 
