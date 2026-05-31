@@ -13,6 +13,7 @@
   "dependencies": {
     "@commonplace/contracts": "file:../../packages/contracts",
     "@hono/node-server": "^1.14.4",
+    "@hono/swagger-ui": "0.6.1",
     "@hono/zod-openapi": "^0.19.10",
     "dotenv": "17.4.2",
     "drizzle-orm": "0.45.2",

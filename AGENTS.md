@@ -24,6 +24,8 @@ This is a private npm workspace app. Root-level config includes `package.json`, 
 
 Use TypeScript ESM throughout. Keep imports organized at the top, and in TS files prefer exported declarations near the top of the file while relying on hoisting where practical. Match the existing two-space indentation, double quotes, semicolons, and React function component style. Use `PascalCase` for components and types, `camelCase` for functions and variables, and route/database names that mirror the domain language (`quotes`, `apiTokens`, `sessions`).
 
+Keep Swagger and OpenAPI definitions current with API behavior. When adding, removing, or changing API routes, register documented routes through the OpenAPI helpers where practical and update shared contract schemas so `/openapi.json` and the Swagger UI stay accurate.
+
 ## Testing Guidelines
 
 Use Vitest for unit and contract-level tests, with `*.test.ts` or `*.test.tsx` names colocated under each workspace’s `src` or `test` area. Use Playwright for browser smoke coverage under `apps/web/test/e2e`. Before opening a PR, run `npm run typecheck`, `npm run test`, and `npm run test:e2e` when UI behavior or routing changes.

@@ -11,7 +11,7 @@ const db = createDb();
 const app = createApp(db);
 
 const server = serve({ fetch: app.fetch, port }, (info) => {
-  console.log(`Commonplace API listening on http://localhost:${info.port}`);
+  console.log(`\nCommonplace API listening on http://localhost:${info.port}\n`);
 });
 
 process.once("SIGINT", () => void shutdown());
