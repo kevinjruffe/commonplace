@@ -1,5 +1,15 @@
 import type { CreateQuoteInput, Quote } from "@commonplace/contracts";
-import { BookOpen, ChevronLeft, ChevronRight, Command, Edit3, Plus, Search, Shuffle, Trash2 } from "lucide-react";
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Command,
+  Edit3,
+  Plus,
+  Search,
+  Shuffle,
+  Trash2,
+} from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import * as api from "./api";
 
@@ -38,7 +48,10 @@ export function App() {
   }, [filter]);
 
   useEffect(() => {
-    api.getMe().then((me) => setUser(me.email)).catch(() => setUser(null));
+    api
+      .getMe()
+      .then((me) => setUser(me.email))
+      .catch(() => setUser(null));
   }, []);
 
   useEffect(() => {
@@ -55,8 +68,10 @@ export function App() {
         event.preventDefault();
         setCommandOpen(true);
       }
-      if (mode === "sequential" && event.key === "ArrowRight") setIndex((value) => Math.min(quotes.length - 1, value + 1));
-      if (mode === "sequential" && event.key === "ArrowLeft") setIndex((value) => Math.max(0, value - 1));
+      if (mode === "sequential" && event.key === "ArrowRight")
+        setIndex((value) => Math.min(quotes.length - 1, value + 1));
+      if (mode === "sequential" && event.key === "ArrowLeft")
+        setIndex((value) => Math.max(0, value - 1));
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -79,7 +94,11 @@ export function App() {
           <button onClick={() => setEditorQuote("new")} aria-label="Add quote" title="Add quote">
             <Plus size={18} />
           </button>
-          <button onClick={() => setCommandOpen(true)} aria-label="Open command search" title="Command search">
+          <button
+            onClick={() => setCommandOpen(true)}
+            aria-label="Open command search"
+            title="Command search"
+          >
             <Command size={18} />
           </button>
         </div>
@@ -90,7 +109,10 @@ export function App() {
           <button className={mode === "random" ? "active" : ""} onClick={() => setMode("random")}>
             Random
           </button>
-          <button className={mode === "sequential" ? "active" : ""} onClick={() => setMode("sequential")}>
+          <button
+            className={mode === "sequential" ? "active" : ""}
+            onClick={() => setMode("sequential")}
+          >
             Sequential
           </button>
         </div>
@@ -102,7 +124,13 @@ export function App() {
         )}
 
         {error && <p className="empty">{error === "No quotes found" ? "No quotes yet." : error}</p>}
-        {!error && activeQuote && <QuoteView quote={activeQuote} onEdit={setEditorQuote} onDelete={async () => activeQuote && handleDelete(activeQuote)} />}
+        {!error && activeQuote && (
+          <QuoteView
+            quote={activeQuote}
+            onEdit={setEditorQuote}
+            onDelete={async () => activeQuote && handleDelete(activeQuote)}
+          />
+        )}
         {!error && !activeQuote && <p className="empty">Add a quote to begin.</p>}
 
         <div className="readerActions">
@@ -113,12 +141,20 @@ export function App() {
             </button>
           ) : (
             <>
-              <button onClick={() => setIndex((value) => Math.max(0, value - 1))} disabled={index === 0}>
+              <button
+                onClick={() => setIndex((value) => Math.max(0, value - 1))}
+                disabled={index === 0}
+              >
                 <ChevronLeft size={18} />
                 Previous
               </button>
-              <span className="count">{quotes.length ? `${index + 1} / ${quotes.length}` : "0 / 0"}</span>
-              <button onClick={() => setIndex((value) => Math.min(quotes.length - 1, value + 1))} disabled={index >= quotes.length - 1}>
+              <span className="count">
+                {quotes.length ? `${index + 1} / ${quotes.length}` : "0 / 0"}
+              </span>
+              <button
+                onClick={() => setIndex((value) => Math.min(quotes.length - 1, value + 1))}
+                disabled={index >= quotes.length - 1}
+              >
                 Next
                 <ChevronRight size={18} />
               </button>
@@ -166,7 +202,15 @@ export function App() {
 type Mode = "random" | "sequential";
 type ReaderFilter = { tag?: string; author?: string; source?: string; label?: string };
 
-function QuoteView({ quote, onEdit, onDelete }: { quote: Quote; onEdit: (quote: Quote) => void; onDelete: () => void }) {
+function QuoteView({
+  quote,
+  onEdit,
+  onDelete,
+}: {
+  quote: Quote;
+  onEdit: (quote: Quote) => void;
+  onDelete: () => void;
+}) {
   const quoteSize = getQuoteSize(quote.text);
 
   return (
@@ -218,11 +262,24 @@ function Login({ onLogin }: { onLogin: (email: string) => void }) {
         <h1>Commonplace</h1>
         <label>
           Email
-          <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" required />
+          <input
+            aria-label="Email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            type="email"
+            required
+          />
         </label>
         <label>
           Password
-          <input value={password} onChange={(event) => setPassword(event.target.value)} type="password" minLength={8} required />
+          <input
+            aria-label="Password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            type="password"
+            minLength={8}
+            required
+          />
         </label>
         {error && <p className="formError">{error}</p>}
         <button className="primary">Enter</button>
@@ -238,11 +295,16 @@ function CommandDialog(props: {
   onSelectQuote: (quote: Quote) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [result, setResult] = useState<{ quotes: Quote[]; authors: string[]; sources: string[]; tags: { name: string; slug: string }[] }>({
+  const [result, setResult] = useState<{
+    quotes: Quote[];
+    authors: string[];
+    sources: string[];
+    tags: { name: string; slug: string }[];
+  }>({
     quotes: [],
     authors: [],
     sources: [],
-    tags: []
+    tags: [],
   });
 
   useEffect(() => {
@@ -253,11 +315,17 @@ function CommandDialog(props: {
   }, [query]);
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true">
+    <dialog className="overlay" aria-label="Search library" open>
       <div className="command">
         <div className="searchBox">
           <Search size={18} />
-          <input autoFocus placeholder="Search quotes, authors, tags, sources..." value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input
+            aria-label="Search library"
+            autoFocus
+            placeholder="Search quotes, authors, tags, sources..."
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
         </div>
         <button className="commandRow" onClick={props.onAdd}>
           <Plus size={17} /> Add quote
@@ -268,17 +336,29 @@ function CommandDialog(props: {
           </button>
         ))}
         {result.authors.map((author) => (
-          <button key={author} className="commandRow" onClick={() => props.onSelectFilter({ author, label: `Author: ${author}` })}>
+          <button
+            key={author}
+            className="commandRow"
+            onClick={() => props.onSelectFilter({ author, label: `Author: ${author}` })}
+          >
             Author: {author}
           </button>
         ))}
         {result.sources.map((source) => (
-          <button key={source} className="commandRow" onClick={() => props.onSelectFilter({ source, label: `Source: ${source}` })}>
+          <button
+            key={source}
+            className="commandRow"
+            onClick={() => props.onSelectFilter({ source, label: `Source: ${source}` })}
+          >
             Source: {source}
           </button>
         ))}
         {result.tags.map((tag) => (
-          <button key={tag.slug} className="commandRow" onClick={() => props.onSelectFilter({ tag: tag.slug, label: `Tag: ${tag.name}` })}>
+          <button
+            key={tag.slug}
+            className="commandRow"
+            onClick={() => props.onSelectFilter({ tag: tag.slug, label: `Tag: ${tag.name}` })}
+          >
             Tag: {tag.name}
           </button>
         ))}
@@ -286,16 +366,35 @@ function CommandDialog(props: {
           Close
         </button>
       </div>
-    </div>
+    </dialog>
   );
 }
 
-function QuoteDialog({ quote, onClose, onSave }: { quote: Quote | null; onClose: () => void; onSave: (quote: Quote) => void }) {
+function QuoteDialog({
+  quote,
+  onClose,
+  onSave,
+}: {
+  quote: Quote | null;
+  onClose: () => void;
+  onSave: (quote: Quote) => void;
+}) {
   const [text, setText] = useState(quote?.text ?? "");
   const [author, setAuthor] = useState(quote?.author ?? "");
   const [source, setSource] = useState(quote?.source ?? "");
   const [tags, setTags] = useState(quote?.tags.map((tag) => tag.name).join(", ") ?? "");
-  const payload = useMemo<CreateQuoteInput>(() => ({ text, author, source, tags: tags.split(",").map((tag) => tag.trim()).filter(Boolean) }), [author, source, tags, text]);
+  const payload = useMemo<CreateQuoteInput>(
+    () => ({
+      text,
+      author,
+      source,
+      tags: tags
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    }),
+    [author, source, tags, text],
+  );
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -303,14 +402,35 @@ function QuoteDialog({ quote, onClose, onSave }: { quote: Quote | null; onClose:
   }
 
   return (
-    <div className="overlay" role="dialog" aria-modal="true">
+    <dialog className="overlay" aria-label={quote ? "Edit quote" : "Add quote"} open>
       <form className="editor" onSubmit={onSubmit}>
-        <textarea autoFocus value={text} onChange={(event) => setText(event.target.value)} required />
+        <textarea
+          aria-label="Quote text"
+          autoFocus
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          required
+        />
         <div className="fieldGrid">
-          <input placeholder="Author" value={author} onChange={(event) => setAuthor(event.target.value)} />
-          <input placeholder="Source" value={source} onChange={(event) => setSource(event.target.value)} />
+          <input
+            aria-label="Author"
+            placeholder="Author"
+            value={author}
+            onChange={(event) => setAuthor(event.target.value)}
+          />
+          <input
+            aria-label="Source"
+            placeholder="Source"
+            value={source}
+            onChange={(event) => setSource(event.target.value)}
+          />
         </div>
-        <input placeholder="Tags, separated by commas" value={tags} onChange={(event) => setTags(event.target.value)} />
+        <input
+          aria-label="Tags"
+          placeholder="Tags, separated by commas"
+          value={tags}
+          onChange={(event) => setTags(event.target.value)}
+        />
         <div className="dialogActions">
           <button type="button" className="ghost" onClick={onClose}>
             Cancel
@@ -318,7 +438,7 @@ function QuoteDialog({ quote, onClose, onSave }: { quote: Quote | null; onClose:
           <button className="primary">{quote ? "Save" : "Add"}</button>
         </div>
       </form>
-    </div>
+    </dialog>
   );
 }
 

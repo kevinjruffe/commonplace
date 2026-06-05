@@ -45,7 +45,7 @@ export async function createBrowserSession(db: Db, userId: string): Promise<stri
   await db.insert(sessions).values({
     userId,
     tokenHash: hashToken(token),
-    expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30)
+    expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
   });
   return token;
 }
@@ -80,7 +80,7 @@ export function setSessionCookie(c: Context, token: string): void {
     secure: process.env.NODE_ENV === "production",
     sameSite: "Lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30
+    maxAge: 60 * 60 * 24 * 30,
   });
 }
 

@@ -189,11 +189,16 @@ textarea {
 
 .overlay {
   background: rgba(38, 31, 26, 0.25);
+  border: 0;
   display: grid;
   inset: 0;
+  margin: 0;
+  max-height: none;
+  max-width: none;
   padding: 1rem;
   place-items: center;
   position: fixed;
+  width: 100%;
   z-index: 10;
 }
 

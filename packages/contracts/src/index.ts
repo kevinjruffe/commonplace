@@ -3,7 +3,7 @@ import { z } from "zod";
 export const tagSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
-  slug: z.string()
+  slug: z.string(),
 });
 
 export const quoteSchema = z.object({
@@ -13,54 +13,53 @@ export const quoteSchema = z.object({
   source: z.string().nullable(),
   tags: z.array(tagSchema),
   createdAt: z.string().datetime(),
-  updatedAt: z.string().datetime()
+  updatedAt: z.string().datetime(),
 });
 
 export const quoteFilterSchema = z.object({
   tag: z.string().optional(),
   author: z.string().optional(),
-  source: z.string().optional()
+  source: z.string().optional(),
 });
 
 export const listQuotesQuerySchema = quoteFilterSchema.extend({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
-  order: z.enum(["oldest", "newest"]).default("oldest")
+  order: z.enum(["oldest", "newest"]).default("oldest"),
 });
 
 export const createQuoteSchema = z.object({
   text: z.string().trim().min(1).max(5000),
   author: z.string().trim().max(240).optional().nullable(),
   source: z.string().trim().max(500).optional().nullable(),
-  tags: z.array(z.string().trim().min(1).max(80)).max(32).default([])
+  tags: z.array(z.string().trim().min(1).max(80)).max(32).default([]),
 });
 
-export const updateQuoteSchema = createQuoteSchema.partial().refine(
-  (value) => Object.keys(value).length > 0,
-  "At least one field must be provided"
-);
+export const updateQuoteSchema = createQuoteSchema
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, "At least one field must be provided");
 
 export const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8).max(200)
+  password: z.string().min(8).max(200),
 });
 
 export const createTokenSchema = z.object({
-  name: z.string().trim().min(1).max(120)
+  name: z.string().trim().min(1).max(120),
 });
 
 export const apiTokenSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   token: z.string(),
-  createdAt: z.string().datetime()
+  createdAt: z.string().datetime(),
 });
 
 export const searchResultSchema = z.object({
   quotes: z.array(quoteSchema),
   authors: z.array(z.string()),
   sources: z.array(z.string()),
-  tags: z.array(tagSchema)
+  tags: z.array(tagSchema),
 });
 
 export type ApiToken = z.infer<typeof apiTokenSchema>;

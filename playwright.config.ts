@@ -6,20 +6,20 @@ export default defineConfig({
     {
       command: "npm run dev -w @commonplace/api",
       url: "http://localhost:8787/health",
-      reuseExistingServer: true
+      reuseExistingServer: true,
     },
     {
       command: "npm run dev -w @commonplace/web",
       url: "http://localhost:5173",
-      reuseExistingServer: true
-    }
+      reuseExistingServer: true,
+    },
   ],
   use: {
     baseURL: "http://localhost:5173",
-    trace: "on-first-retry"
+    trace: "on-first-retry",
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } }
-  ]
+    { name: "mobile", use: { ...devices["Pixel 7"] } },
+  ],
 });

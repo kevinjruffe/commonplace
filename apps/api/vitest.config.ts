@@ -2,11 +2,12 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    environment: "node"
+    environment: "node",
   },
   resolve: {
     alias: {
-      "@commonplace/contracts": new URL("../../packages/contracts/src/index.ts", import.meta.url).pathname
-    }
-  }
+      "@commonplace/contracts": new URL("../../packages/contracts/src/index.ts", import.meta.url)
+        .pathname,
+    },
+  },
 });

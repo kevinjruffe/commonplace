@@ -4,10 +4,10 @@ A private quote collection app with a reader-first dynamic.
 
 ## Stack
 
-* React interface
-* Hono API
-* Postgres DB
-* Drizzle ORM
+- React interface
+- Hono API
+- Postgres DB
+- Drizzle ORM
 
 ## Quick Start
 

@@ -7,7 +7,12 @@ describe("contracts", () => {
   });
 
   it("validates quote creation input", () => {
-    expect(createQuoteSchema.parse({ text: "Keep it.", tags: ["note"] })).toMatchObject({ text: "Keep it.", tags: ["note"] });
-    expect(() => createQuoteSchema.parse({ text: "", tags: [] })).toThrow();
+    expect(createQuoteSchema.parse({ text: "Keep it.", tags: ["note"] })).toMatchObject({
+      text: "Keep it.",
+      tags: ["note"],
+    });
+    expect(() => createQuoteSchema.parse({ text: "", tags: [] })).toThrow(
+      "String must contain at least 1 character(s)",
+    );
   });
 });

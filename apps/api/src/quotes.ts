@@ -1,4 +1,12 @@
-import { normalizeTagName, slugifyTag, type CreateQuoteInput, type ListQuotesQuery, type Quote, type QuoteFilters, type UpdateQuoteInput } from "@commonplace/contracts";
+import {
+  normalizeTagName,
+  slugifyTag,
+  type CreateQuoteInput,
+  type ListQuotesQuery,
+  type Quote,
+  type QuoteFilters,
+  type UpdateQuoteInput,
+} from "@commonplace/contracts";
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import type { Db } from "./db/client.js";
 import { quoteTags, quotes, tags, touchUpdatedAt } from "./db/schema.js";
@@ -13,7 +21,7 @@ export async function createQuote(db: Db, userId: string, input: CreateQuoteInpu
       userId,
       text: input.text,
       author: emptyToNull(input.author),
-      source: emptyToNull(input.source)
+      source: emptyToNull(input.source),
     })
     .returning();
 
@@ -21,13 +29,24 @@ export async function createQuote(db: Db, userId: string, input: CreateQuoteInpu
   return getQuote(db, userId, quote.id) as Promise<Quote>;
 }
 
-export async function updateQuote(db: Db, userId: string, id: string, input: UpdateQuoteInput): Promise<Quote | null> {
-  const values: Partial<typeof quotes.$inferInsert> = { updatedAt: touchUpdatedAt as unknown as Date };
+export async function updateQuote(
+  db: Db,
+  userId: string,
+  id: string,
+  input: UpdateQuoteInput,
+): Promise<Quote | null> {
+  const values: Partial<typeof quotes.$inferInsert> = {
+    updatedAt: touchUpdatedAt as unknown as Date,
+  };
   if ("text" in input) values.text = input.text;
   if ("author" in input) values.author = emptyToNull(input.author);
   if ("source" in input) values.source = emptyToNull(input.source);
 
-  const [quote] = await db.update(quotes).set(values).where(and(eq(quotes.id, id), eq(quotes.userId, userId))).returning();
+  const [quote] = await db
+    .update(quotes)
+    .set(values)
+    .where(and(eq(quotes.id, id), eq(quotes.userId, userId)))
+    .returning();
   if (!quote) {
     return null;
   }
@@ -40,12 +59,19 @@ export async function updateQuote(db: Db, userId: string, id: string, input: Upd
 }
 
 export async function deleteQuote(db: Db, userId: string, id: string): Promise<boolean> {
-  const deleted = await db.delete(quotes).where(and(eq(quotes.id, id), eq(quotes.userId, userId))).returning({ id: quotes.id });
+  const deleted = await db
+    .delete(quotes)
+    .where(and(eq(quotes.id, id), eq(quotes.userId, userId)))
+    .returning({ id: quotes.id });
   return deleted.length > 0;
 }
 
 export async function getQuote(db: Db, userId: string, id: string): Promise<Quote | null> {
-  const rows = await db.select().from(quotes).where(and(eq(quotes.id, id), eq(quotes.userId, userId))).limit(1);
+  const rows = await db
+    .select()
+    .from(quotes)
+    .where(and(eq(quotes.id, id), eq(quotes.userId, userId)))
+    .limit(1);
   return rows[0] ? hydrateQuotes(db, rows).then((items) => items[0] ?? null) : null;
 }
 
@@ -61,9 +87,18 @@ export async function listQuotes(db: Db, userId: string, query: ListQuotesQuery)
   return hydrateQuotes(db, rows);
 }
 
-export async function randomQuote(db: Db, userId: string, filters: QuoteFilters): Promise<Quote | null> {
+export async function randomQuote(
+  db: Db,
+  userId: string,
+  filters: QuoteFilters,
+): Promise<Quote | null> {
   const conditions = await quoteConditions(db, userId, filters);
-  const rows = await db.select().from(quotes).where(and(...conditions)).orderBy(sql`random()`).limit(1);
+  const rows = await db
+    .select()
+    .from(quotes)
+    .where(and(...conditions))
+    .orderBy(sql`random()`)
+    .limit(1);
   return rows[0] ? hydrateQuotes(db, rows).then((items) => items[0] ?? null) : null;
 }
 
@@ -72,7 +107,16 @@ export async function searchLibrary(db: Db, userId: string, term: string) {
   const quoteRows = await db
     .select()
     .from(quotes)
-    .where(and(eq(quotes.userId, userId), or(ilike(quotes.text, pattern), ilike(quotes.author, pattern), ilike(quotes.source, pattern))))
+    .where(
+      and(
+        eq(quotes.userId, userId),
+        or(
+          ilike(quotes.text, pattern),
+          ilike(quotes.author, pattern),
+          ilike(quotes.source, pattern),
+        ),
+      ),
+    )
     .orderBy(desc(quotes.updatedAt))
     .limit(12);
   const authorRows = await db
@@ -85,13 +129,17 @@ export async function searchLibrary(db: Db, userId: string, term: string) {
     .from(quotes)
     .where(and(eq(quotes.userId, userId), ilike(quotes.source, pattern)))
     .limit(8);
-  const tagRows = await db.select().from(tags).where(and(eq(tags.userId, userId), or(ilike(tags.name, pattern), ilike(tags.slug, pattern)))).limit(12);
+  const tagRows = await db
+    .select()
+    .from(tags)
+    .where(and(eq(tags.userId, userId), or(ilike(tags.name, pattern), ilike(tags.slug, pattern))))
+    .limit(12);
 
   return {
     quotes: await hydrateQuotes(db, quoteRows),
     authors: authorRows.map((row) => row.value).filter(Boolean),
     sources: sourceRows.map((row) => row.value).filter(Boolean),
-    tags: tagRows.map(formatTag)
+    tags: tagRows.map(formatTag),
   };
 }
 
@@ -106,13 +154,25 @@ async function quoteConditions(db: Db, userId: string, filters: QuoteFilters) {
       .from(quoteTags)
       .innerJoin(tags, eq(quoteTags.tagId, tags.id))
       .where(and(eq(tags.userId, userId), eq(tags.slug, slug)));
-    conditions.push(inArray(quotes.id, tagged.map((row) => row.quoteId)));
+    conditions.push(
+      inArray(
+        quotes.id,
+        tagged.map((row) => row.quoteId),
+      ),
+    );
   }
   return conditions;
 }
 
-async function replaceQuoteTags(db: Db, userId: string, quoteId: string, rawTags: string[]): Promise<void> {
-  const normalized = [...new Map(rawTags.map((tag) => [slugifyTag(tag), normalizeTagName(tag)])).entries()].filter(([slug]) => slug);
+async function replaceQuoteTags(
+  db: Db,
+  userId: string,
+  quoteId: string,
+  rawTags: string[],
+): Promise<void> {
+  const normalized = [
+    ...new Map(rawTags.map((tag) => [slugifyTag(tag), normalizeTagName(tag)])).entries(),
+  ].filter(([slug]) => slug);
   await db.delete(quoteTags).where(eq(quoteTags.quoteId, quoteId));
   if (normalized.length === 0) {
     return;
@@ -128,7 +188,10 @@ async function replaceQuoteTags(db: Db, userId: string, quoteId: string, rawTags
     tagRows.push(tag);
   }
 
-  await db.insert(quoteTags).values(tagRows.map((tag) => ({ quoteId, tagId: tag.id }))).onConflictDoNothing();
+  await db
+    .insert(quoteTags)
+    .values(tagRows.map((tag) => ({ quoteId, tagId: tag.id })))
+    .onConflictDoNothing();
 }
 
 async function hydrateQuotes(db: Db, rows: QuoteRow[]): Promise<Quote[]> {
@@ -140,7 +203,12 @@ async function hydrateQuotes(db: Db, rows: QuoteRow[]): Promise<Quote[]> {
     .select({ quoteId: quoteTags.quoteId, tag: tags })
     .from(quoteTags)
     .innerJoin(tags, eq(quoteTags.tagId, tags.id))
-    .where(inArray(quoteTags.quoteId, rows.map((row) => row.id)));
+    .where(
+      inArray(
+        quoteTags.quoteId,
+        rows.map((row) => row.id),
+      ),
+    );
   const tagsByQuote = new Map<string, ReturnType<typeof formatTag>[]>();
   for (const row of tagRows) {
     tagsByQuote.set(row.quoteId, [...(tagsByQuote.get(row.quoteId) ?? []), formatTag(row.tag)]);
@@ -153,7 +221,7 @@ async function hydrateQuotes(db: Db, rows: QuoteRow[]): Promise<Quote[]> {
     source: row.source,
     tags: tagsByQuote.get(row.id) ?? [],
     createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString()
+    updatedAt: row.updatedAt.toISOString(),
   }));
 }
 
