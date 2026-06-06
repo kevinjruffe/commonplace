@@ -1,21 +1,18 @@
 import { swaggerUI } from "@hono/swagger-ui";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { fileURLToPath } from "node:url";
-import { and, eq, sql } from "drizzle-orm";
 import { cors } from "hono/cors";
 import { serveStatic } from "@hono/node-server/serve-static";
 import {
-  createBrowserSession,
-  createSessionToken,
-  hashPassword,
-  hashToken,
+  createApiToken,
+  getSessionToken,
+  login,
+  logout,
   requireAuth,
+  revokeApiToken,
   setSessionCookie,
-  verifyPassword,
   type AuthVariables,
-} from "./auth.js";
-import type { Db } from "./db/client.js";
-import { apiTokens, sessions, users } from "./db/schema.js";
+} from "./services/auth.js";
 import {
   createQuote,
   deleteQuote,
@@ -24,7 +21,8 @@ import {
   randomQuote,
   searchLibrary,
   updateQuote,
-} from "./quotes.js";
+} from "./services/quotes.js";
+import type { Db } from "./db/client.js";
 import {
   createQuoteRoute,
   createTokenRoute,
@@ -36,6 +34,7 @@ import {
   loginRoute,
   logoutRoute,
   meRoute,
+  openApiDocument,
   randomQuoteRoute,
   searchRoute,
   updateQuoteRoute,
@@ -53,76 +52,42 @@ export function createApp(db: Db) {
     }),
   );
 
+  [
+    "/tokens/*",
+    "/quotes/*",
+    "/quotes",
+    "/auth/logout",
+    "/me",
+    "/search",
+  ].map((path) => app.use(path, requireAuth(db)));
+
   app.openapi(healthRoute, (c) => c.json({ ok: true }));
 
-  app.doc("/openapi.json", {
-    openapi: "3.0.0",
-    info: { title: "Commonplace API", version: "0.1.0" },
-    tags: [
-      { name: "System", description: "Operational endpoints" },
-      { name: "Auth", description: "Browser session authentication" },
-      { name: "Tokens", description: "API token management" },
-      { name: "Quotes", description: "Quote library operations" },
-      { name: "Search", description: "Library search" },
-    ],
-  });
+  app.doc("/openapi.json", openApiDocument);
   if (process.env.NODE_ENV !== "production") {
     app.get("/docs", swaggerUI({ url: "/openapi.json" }));
   }
-  app.use("/tokens/*", requireAuth(db));
-  app.use("/quotes/*", requireAuth(db));
-  app.use("/quotes", requireAuth(db));
-  app.use("/auth/logout", requireAuth(db));
-  app.use("/me", requireAuth(db));
-  app.use("/search", requireAuth(db));
 
   app.openapi(loginRoute, async (c) => {
-    const input = c.req.valid("json");
-    const [[existing], [{ count }]] = await Promise.all([
-      db.select().from(users).where(eq(users.email, input.email.toLowerCase())).limit(1),
-      db.select({ count: sql<number>`count(*)::int` }).from(users),
-    ]);
-
-    let user = existing;
-    if (!user && count === 0) {
-      [user] = await db
-        .insert(users)
-        .values({
-          email: input.email.toLowerCase(),
-          passwordHash: await hashPassword(input.password),
-        })
-        .returning();
-    }
-
-    if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
+    const result = await login(db, c.req.valid("json"));
+    if (!result.ok) {
       return c.json({ error: "Invalid email or password" }, 401);
     }
 
-    setSessionCookie(c, await createBrowserSession(db, user.id));
-    return c.json({ email: user.email });
+    setSessionCookie(c, result.sessionToken);
+    return c.json({ email: result.email });
   });
 
   app.openapi(logoutRoute, async (c) => {
-    const token = c.req.header("cookie")?.match(/commonplace_session=([^;]+)/)?.[1];
-    if (token) {
-      await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(decodeURIComponent(token))));
-    }
+    await logout(db, getSessionToken(c));
     return c.json({ ok: true });
   });
 
   app.openapi(meRoute, (c) => c.json({ email: c.get("user").email }));
 
   app.openapi(createTokenRoute, async (c) => {
-    const input = c.req.valid("json");
-    const token = `cp_${createSessionToken()}`;
-    const [row] = await db
-      .insert(apiTokens)
-      .values({ userId: c.get("user").id, name: input.name, tokenHash: hashToken(token) })
-      .returning();
-    return c.json(
-      { id: row.id, name: row.name, token, createdAt: row.createdAt.toISOString() },
-      201,
-    );
+    const token = await createApiToken(db, c.get("user").id, c.req.valid("json"));
+    return c.json(token, 201);
   });
 
   app.openapi(listQuotesRoute, async (c) =>
@@ -168,12 +133,7 @@ export function createApp(db: Db) {
   });
 
   app.openapi(deleteTokenRoute, async (c) => {
-    await db
-      .update(apiTokens)
-      .set({ revokedAt: new Date() })
-      .where(
-        and(eq(apiTokens.id, c.req.valid("param").id), eq(apiTokens.userId, c.get("user").id)),
-      );
+    await revokeApiToken(db, c.get("user").id, c.req.valid("param").id);
     return c.json({ ok: true });
   });
 

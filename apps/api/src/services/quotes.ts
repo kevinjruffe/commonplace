@@ -8,8 +8,8 @@ import {
   type UpdateQuoteInput,
 } from "@commonplace/contracts";
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
-import type { Db } from "./db/client.js";
-import { quoteTags, quotes, tags, touchUpdatedAt } from "./db/schema.js";
+import type { Db } from "../db/client.js";
+import { quoteTags, quotes, tags, touchUpdatedAt } from "../db/schema.js";
 
 type QuoteRow = typeof quotes.$inferSelect;
 type TagRow = typeof tags.$inferSelect;

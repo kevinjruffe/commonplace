@@ -1,10 +1,11 @@
 import { timingSafeEqual, randomBytes, scrypt as scryptCallback, createHash } from "node:crypto";
 import { promisify } from "node:util";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import type { ApiToken } from "@commonplace/contracts";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getCookie, setCookie } from "hono/cookie";
 import type { Context, MiddlewareHandler } from "hono";
-import type { Db } from "./db/client.js";
-import { apiTokens, sessions, users } from "./db/schema.js";
+import type { Db } from "../db/client.js";
+import { apiTokens, sessions, users } from "../db/schema.js";
 
 const scrypt = promisify(scryptCallback);
 const sessionCookie = "commonplace_session";
@@ -14,6 +15,25 @@ export type AuthUser = typeof users.$inferSelect;
 export type AuthVariables = {
   user: AuthUser;
 };
+
+export type LoginInput = {
+  email: string;
+  password: string;
+};
+
+export type CreateApiTokenInput = {
+  name: string;
+};
+
+export type LoginResult =
+  | {
+      ok: true;
+      email: string;
+      sessionToken: string;
+    }
+  | {
+      ok: false;
+    };
 
 export function createSessionToken(): string {
   return randomBytes(32).toString("base64url");
@@ -50,6 +70,69 @@ export async function createBrowserSession(db: Db, userId: string): Promise<stri
   return token;
 }
 
+export async function login(db: Db, input: LoginInput): Promise<LoginResult> {
+  const email = input.email.toLowerCase();
+  const [[existing], [{ count }]] = await Promise.all([
+    db.select().from(users).where(eq(users.email, email)).limit(1),
+    db.select({ count: sql<number>`count(*)::int` }).from(users),
+  ]);
+
+  let user = existing;
+  if (!user && count === 0) {
+    [user] = await db
+      .insert(users)
+      .values({
+        email,
+        passwordHash: await hashPassword(input.password),
+      })
+      .returning();
+  }
+
+  if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
+    return { ok: false };
+  }
+
+  return {
+    ok: true,
+    email: user.email,
+    sessionToken: await createBrowserSession(db, user.id),
+  };
+}
+
+export async function createApiToken(
+  db: Db,
+  userId: string,
+  input: CreateApiTokenInput,
+): Promise<ApiToken> {
+  const token = `cp_${createSessionToken()}`;
+  const [row] = await db
+    .insert(apiTokens)
+    .values({ userId, name: input.name, tokenHash: hashToken(token) })
+    .returning();
+
+  return {
+    id: row.id,
+    name: row.name,
+    token,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export async function revokeApiToken(db: Db, userId: string, tokenId: string): Promise<void> {
+  await db
+    .update(apiTokens)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(apiTokens.id, tokenId), eq(apiTokens.userId, userId)));
+}
+
+export async function logout(db: Db, sessionToken: string | undefined): Promise<void> {
+  if (!sessionToken) {
+    return;
+  }
+
+  await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(sessionToken)));
+}
+
 export async function findAuthUser(db: Db, c: Context): Promise<AuthUser | null> {
   const bearer = c.req.header("authorization")?.match(/^Bearer (.+)$/i)?.[1];
   if (bearer) {
@@ -72,6 +155,10 @@ export async function findAuthUser(db: Db, c: Context): Promise<AuthUser | null>
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())));
   return row?.user ?? null;
+}
+
+export function getSessionToken(c: Context): string | undefined {
+  return getCookie(c, sessionCookie);
 }
 
 export function setSessionCookie(c: Context, token: string): void {

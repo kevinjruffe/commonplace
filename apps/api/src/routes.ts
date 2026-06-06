@@ -8,6 +8,18 @@ import {
 } from "@commonplace/contracts";
 import { createRoute, z } from "@hono/zod-openapi";
 
+export const openApiDocument = {
+  openapi: "3.0.0" as const,
+  info: { title: "Commonplace API", version: "0.1.0" },
+  tags: [
+    { name: "System", description: "Operational endpoints" },
+    { name: "Auth", description: "Browser session authentication" },
+    { name: "Tokens", description: "API token management" },
+    { name: "Quotes", description: "Quote library operations" },
+    { name: "Search", description: "Library search" },
+  ],
+};
+
 export const searchQuerySchema = z.object({ q: z.string().trim().optional() });
 export const uuidParamSchema = z.object({ id: z.string().uuid() });
 
