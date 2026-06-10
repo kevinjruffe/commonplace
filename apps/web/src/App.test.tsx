@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 
@@ -97,6 +97,37 @@ describe("App", () => {
     fireEvent.mouseDown(screen.getByRole("dialog", { name: "Add quote" }));
     expect(screen.queryByRole("dialog", { name: "Add quote" })).not.toBeInTheDocument();
   });
+
+  it("asks for confirmation before deleting a quote", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByLabelText("Delete quote"));
+
+    const dialog = screen.getByRole("dialog", { name: "Delete quote" });
+    expect(dialog).toBeInTheDocument();
+    expect(deleteRequests()).toHaveLength(0);
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(deleteRequests()).toHaveLength(1));
+  });
+
+  it("does not delete when the delete confirmation is canceled", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByLabelText("Delete quote"));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("dialog", { name: "Delete quote" })).not.toBeInTheDocument();
+    expect(deleteRequests()).toHaveLength(0);
+  });
+
+  it("does not delete when the delete confirmation is dismissed with Escape", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByLabelText("Delete quote"));
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Delete quote" }), { key: "Escape" });
+
+    expect(screen.queryByRole("dialog", { name: "Delete quote" })).not.toBeInTheDocument();
+    expect(deleteRequests()).toHaveLength(0);
+  });
 });
 
 function json(value: unknown, status = 200): Response {
@@ -104,4 +135,10 @@ function json(value: unknown, status = 200): Response {
     status,
     headers: { "content-type": "application/json" },
   });
+}
+
+function deleteRequests() {
+  return vi
+    .mocked(fetch)
+    .mock.calls.filter(([, init]) => init?.method === "DELETE");
 }

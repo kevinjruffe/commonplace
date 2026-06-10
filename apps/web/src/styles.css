@@ -33,6 +33,35 @@ button {
   gap: 0.45rem;
   min-height: 2.35rem;
   padding: 0.45rem 0.75rem;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    color 140ms ease;
+}
+
+a {
+  color: #2e4739;
+  text-underline-offset: 0.18em;
+  transition:
+    color 140ms ease,
+    text-decoration-color 140ms ease;
+}
+
+button:not(:disabled):hover {
+  background: #eee6da;
+  border-color: #c8b89f;
+}
+
+a:hover {
+  color: #8f3028;
+  text-decoration-color: #8f3028;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #9a6d35;
+  outline-offset: 3px;
 }
 
 button:disabled {
@@ -92,6 +121,14 @@ button:disabled {
   background: #fffaf3;
 }
 
+.readerNav button:not(:disabled):hover {
+  background: #dfd3c1;
+}
+
+.readerNav .active:not(:disabled):hover {
+  background: #fffaf3;
+}
+
 .filterPill {
   background: #fffaf3;
   font-family: ui-sans-serif, system-ui, sans-serif;
@@ -103,6 +140,10 @@ button:disabled {
   position: relative;
   text-align: center;
   width: 100%;
+}
+
+.quoteContent {
+  padding-block: clamp(1.5rem, 5vh, 4rem);
 }
 
 .quote blockquote {
@@ -136,7 +177,28 @@ button:disabled {
   color: #fffaf3;
 }
 
+.primary:not(:disabled):hover {
+  background: #23372d;
+  border-color: #23372d;
+}
+
+.danger {
+  background: #8f3028;
+  border-color: #8f3028;
+  color: #fffaf3;
+}
+
+.danger:not(:disabled):hover {
+  background: #73231e;
+  border-color: #73231e;
+}
+
 .ghost {
+  border-color: transparent;
+}
+
+.ghost:not(:disabled):hover {
+  background: #f1e8dc;
   border-color: transparent;
 }
 
@@ -145,6 +207,12 @@ button:disabled {
 .formError {
   color: #756858;
   font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.count {
+  align-items: center;
+  display: inline-flex;
+  min-height: 2.35rem;
 }
 
 .login {
@@ -156,7 +224,8 @@ button:disabled {
 
 .login form,
 .editor,
-.command {
+.command,
+.confirm {
   background: #fffaf3;
   border: 1px solid #ddd0be;
   border-radius: 8px;
@@ -165,6 +234,16 @@ button:disabled {
   gap: 1rem;
   width: min(100%, 460px);
   padding: 1.4rem;
+}
+
+.confirm {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  width: min(100%, 430px);
+}
+
+.confirm h2,
+.confirm p {
+  margin: 0;
 }
 
 label {
@@ -255,7 +334,8 @@ textarea {
   }
 
   .editor,
-  .command {
+  .command,
+  .confirm {
     padding: 1.2rem;
     width: 90vw;
   }

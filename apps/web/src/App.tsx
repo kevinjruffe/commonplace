@@ -26,6 +26,7 @@ export function App() {
   const [index, setIndex] = useState(0);
   const [commandOpen, setCommandOpen] = useState(false);
   const [editorQuote, setEditorQuote] = useState<Quote | "new" | null>(null);
+  const [deleteQuote, setDeleteQuote] = useState<Quote | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sequentialQuote = quotes[index] ?? null;
 
@@ -109,18 +110,6 @@ export function App() {
       </header>
 
       <section className="reader">
-        <div className="readerNav">
-          <button className={mode === "random" ? "active" : ""} onClick={() => setMode("random")}>
-            Random
-          </button>
-          <button
-            className={mode === "sequential" ? "active" : ""}
-            onClick={() => setMode("sequential")}
-          >
-            Sequential
-          </button>
-        </div>
-
         {filter.label && (
           <button className="filterPill" onClick={() => setFilter({})}>
             {filter.label} x
@@ -132,7 +121,7 @@ export function App() {
           <QuoteView
             quote={activeQuote}
             onEdit={setEditorQuote}
-            onDelete={async () => activeQuote && handleDelete(activeQuote)}
+            onDelete={() => setDeleteQuote(activeQuote)}
           />
         )}
         {!error && !activeQuote && <p className="empty">Add a quote to begin.</p>}
@@ -165,6 +154,18 @@ export function App() {
             </>
           )}
         </div>
+
+        <div className="readerNav">
+          <button className={mode === "random" ? "active" : ""} onClick={() => setMode("random")}>
+            Random
+          </button>
+          <button
+            className={mode === "sequential" ? "active" : ""}
+            onClick={() => setMode("sequential")}
+          >
+            Sequential
+          </button>
+        </div>
       </section>
 
       {commandOpen && (
@@ -190,6 +191,15 @@ export function App() {
             setRandomQuote(quote);
             setEditorQuote(null);
             if (mode === "sequential") void loadSequential();
+          }}
+        />
+      )}
+      {deleteQuote && (
+        <DeleteQuoteDialog
+          onClose={() => setDeleteQuote(null)}
+          onConfirm={async () => {
+            await handleDelete(deleteQuote);
+            setDeleteQuote(null);
           }}
         />
       )}
@@ -220,11 +230,13 @@ function QuoteView({
 
   return (
     <article className="quote" style={{ "--quote-size": quoteSize } as React.CSSProperties}>
-      <blockquote>{quote.text}</blockquote>
-      <footer>
-        <span>{quote.author ?? "Unknown author"}</span>
-        {quote.source && <cite>{quote.source}</cite>}
-      </footer>
+      <div className="quoteContent">
+        <blockquote>{quote.text}</blockquote>
+        <footer>
+          <span>{quote.author ?? "Unknown author"}</span>
+          {quote.source && <cite>{quote.source}</cite>}
+        </footer>
+      </div>
       <div className="quoteTools">
         <button onClick={() => onEdit(quote)} aria-label="Edit quote" title="Edit quote">
           <Edit3 size={17} />
@@ -470,6 +482,64 @@ function QuoteDialog({
             Cancel
           </button>
           <button className="primary">{quote ? "Save" : "Add"}</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+function DeleteQuoteDialog({
+  onClose,
+  onConfirm,
+}: {
+  onClose: () => void;
+  onConfirm: () => Promise<void>;
+}) {
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setIsDeleting(true);
+    try {
+      await onConfirm();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete quote");
+      setIsDeleting(false);
+    }
+  }
+
+  function onKeyDown(event: ReactKeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    if (!isDeleting) onClose();
+  }
+
+  function onBackdropMouseDown(event: ReactMouseEvent<HTMLDialogElement>) {
+    if (event.target !== event.currentTarget || isDeleting) return;
+    onClose();
+  }
+
+  return (
+    <dialog
+      className="overlay"
+      aria-label="Delete quote"
+      onKeyDown={onKeyDown}
+      onMouseDown={onBackdropMouseDown}
+      open
+    >
+      <form className="confirm" onSubmit={onSubmit}>
+        <h2>Delete quote?</h2>
+        <p>This will permanently remove this quote from your library.</p>
+        {error && <p className="formError">{error}</p>}
+        <div className="dialogActions">
+          <button type="button" className="ghost" onClick={onClose} disabled={isDeleting}>
+            Cancel
+          </button>
+          <button className="danger" disabled={isDeleting}>
+            {isDeleting ? "Deleting..." : "Delete"}
+          </button>
         </div>
       </form>
     </dialog>
