@@ -56,7 +56,8 @@ describe("App", () => {
 
   it("opens command search and filters by author", async () => {
     render(<App />);
-    fireEvent.click(await screen.findByLabelText("Open command search"));
+    fireEvent.click(await screen.findByLabelText("Search library"));
+    expect(screen.queryByText("Add quote")).not.toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText("Search quotes, authors, tags, sources..."), {
       target: { value: "Ada" },
     });
@@ -64,6 +65,37 @@ describe("App", () => {
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(expect.stringContaining("author=Ada"), expect.anything()),
     );
+    expect(screen.queryByRole("dialog", { name: "Search library" })).not.toBeInTheDocument();
+  });
+
+  it("closes the search dialog when Escape is pressed", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByLabelText("Search library"));
+    fireEvent.keyDown(screen.getByPlaceholderText("Search quotes, authors, tags, sources..."), {
+      key: "Escape",
+    });
+    expect(screen.queryByRole("dialog", { name: "Search library" })).not.toBeInTheDocument();
+  });
+
+  it("closes the search dialog when the backdrop is clicked", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByLabelText("Search library"));
+    fireEvent.mouseDown(screen.getByRole("dialog", { name: "Search library" }));
+    expect(screen.queryByRole("dialog", { name: "Search library" })).not.toBeInTheDocument();
+  });
+
+  it("closes the quote form when Escape is pressed", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByLabelText("Add quote"));
+    fireEvent.keyDown(screen.getByLabelText("Quote text"), { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Add quote" })).not.toBeInTheDocument();
+  });
+
+  it("closes the quote form when the backdrop is clicked", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByLabelText("Add quote"));
+    fireEvent.mouseDown(screen.getByRole("dialog", { name: "Add quote" }));
+    expect(screen.queryByRole("dialog", { name: "Add quote" })).not.toBeInTheDocument();
   });
 });
 

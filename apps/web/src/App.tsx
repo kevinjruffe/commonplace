@@ -3,14 +3,18 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  Command,
   Edit3,
   Plus,
   Search,
   Shuffle,
   Trash2,
 } from "lucide-react";
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import type {
+  FormEvent,
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+} from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import * as api from "./api";
 
 export function App() {
@@ -96,10 +100,10 @@ export function App() {
           </button>
           <button
             onClick={() => setCommandOpen(true)}
-            aria-label="Open command search"
-            title="Command search"
+            aria-label="Search library"
+            title="Search library"
           >
-            <Command size={18} />
+            <Search size={18} />
           </button>
         </div>
       </header>
@@ -166,14 +170,15 @@ export function App() {
       {commandOpen && (
         <CommandDialog
           onClose={() => setCommandOpen(false)}
-          onAdd={() => setEditorQuote("new")}
           onSelectFilter={(nextFilter) => {
             setFilter(nextFilter);
             setMode("random");
+            setCommandOpen(false);
           }}
           onSelectQuote={(quote) => {
             setRandomQuote(quote);
             setMode("random");
+            setCommandOpen(false);
           }}
         />
       )}
@@ -289,7 +294,6 @@ function Login({ onLogin }: { onLogin: (email: string) => void }) {
 }
 
 function CommandDialog(props: {
-  onAdd: () => void;
   onClose: () => void;
   onSelectFilter: (filter: ReaderFilter) => void;
   onSelectQuote: (quote: Quote) => void;
@@ -314,11 +318,27 @@ function CommandDialog(props: {
     return () => window.clearTimeout(timeout);
   }, [query]);
 
+  function onKeyDown(event: ReactKeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    props.onClose();
+  }
+
+  function onBackdropMouseDown(event: ReactMouseEvent<HTMLDialogElement>) {
+    if (event.target !== event.currentTarget) return;
+    props.onClose();
+  }
+
   return (
-    <dialog className="overlay" aria-label="Search library" open>
+    <dialog
+      className="overlay"
+      aria-label="Search library"
+      onKeyDown={onKeyDown}
+      onMouseDown={onBackdropMouseDown}
+      open
+    >
       <div className="command">
         <div className="searchBox">
-          <Search size={18} />
           <input
             aria-label="Search library"
             autoFocus
@@ -327,9 +347,6 @@ function CommandDialog(props: {
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
-        <button className="commandRow" onClick={props.onAdd}>
-          <Plus size={17} /> Add quote
-        </button>
         {result.quotes.map((quote) => (
           <button key={quote.id} className="commandRow" onClick={() => props.onSelectQuote(quote)}>
             <BookOpen size={17} /> {quote.text.slice(0, 100)}
@@ -401,8 +418,25 @@ function QuoteDialog({
     onSave(quote ? await api.updateQuote(quote.id, payload) : await api.createQuote(payload));
   }
 
+  function onKeyDown(event: ReactKeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    onClose();
+  }
+
+  function onBackdropMouseDown(event: ReactMouseEvent<HTMLDialogElement>) {
+    if (event.target !== event.currentTarget) return;
+    onClose();
+  }
+
   return (
-    <dialog className="overlay" aria-label={quote ? "Edit quote" : "Add quote"} open>
+    <dialog
+      className="overlay"
+      aria-label={quote ? "Edit quote" : "Add quote"}
+      onKeyDown={onKeyDown}
+      onMouseDown={onBackdropMouseDown}
+      open
+    >
       <form className="editor" onSubmit={onSubmit}>
         <textarea
           aria-label="Quote text"

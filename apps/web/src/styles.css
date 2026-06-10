@@ -191,11 +191,14 @@ textarea {
   background: rgba(38, 31, 26, 0.25);
   border: 0;
   display: grid;
+  height: 100dvh;
   inset: 0;
   margin: 0;
   max-height: none;
   max-width: none;
+  min-height: 100vh;
   padding: 1rem;
+  place-content: center;
   place-items: center;
   position: fixed;
   width: 100%;
@@ -238,10 +241,6 @@ textarea {
     padding: 0.75rem;
   }
 
-  .brand span {
-    display: none;
-  }
-
   .reader {
     align-content: start;
     padding-top: 2rem;
@@ -249,6 +248,29 @@ textarea {
 
   .quote blockquote {
     font-size: min(var(--quote-size, 2.1rem), 2.7rem);
+  }
+
+  .overlay {
+    padding: 0.5rem;
+  }
+
+  .editor,
+  .command {
+    padding: 1.2rem;
+    width: 90vw;
+  }
+
+  .editor {
+    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    height: 90dvh;
+  }
+
+  .command {
+    max-height: none;
+  }
+
+  .editor textarea {
+    min-height: 0;
   }
 
   .fieldGrid,
