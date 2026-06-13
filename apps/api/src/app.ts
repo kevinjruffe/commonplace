@@ -1,10 +1,12 @@
 import { swaggerUI } from "@hono/swagger-ui";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { fileURLToPath } from "node:url";
+import { eq } from "drizzle-orm";
 import { cors } from "hono/cors";
 import { serveStatic } from "@hono/node-server/serve-static";
 import {
   createApiToken,
+  hashPassword,
   getSessionToken,
   login,
   logout,
@@ -39,6 +41,10 @@ import {
   searchRoute,
   updateQuoteRoute,
 } from "./routes.js";
+import { apiTokens, quotes, sessions, tags, users } from "./db/schema.js";
+
+const e2eEmail = "reader@example.com";
+const e2ePassword = "password123";
 
 export function createApp(db: Db) {
   const app = new OpenAPIHono<{ Variables: AuthVariables }>();
@@ -52,16 +58,34 @@ export function createApp(db: Db) {
     }),
   );
 
-  [
-    "/tokens/*",
-    "/quotes/*",
-    "/quotes",
-    "/auth/logout",
-    "/me",
-    "/search",
-  ].map((path) => app.use(path, requireAuth(db)));
+  ["/tokens/*", "/quotes/*", "/quotes", "/auth/logout", "/me", "/search"].map((path) =>
+    app.use(path, requireAuth(db)),
+  );
 
   app.openapi(healthRoute, (c) => c.json({ ok: true }));
+
+  if (process.env.E2E_TEST_MODE === "true") {
+    app.post("/test/e2e/reset", async (c) => {
+      const passwordHash = await hashPassword(e2ePassword);
+      const [user] = await db
+        .insert(users)
+        .values({ email: e2eEmail, passwordHash })
+        .onConflictDoUpdate({
+          target: users.email,
+          set: { passwordHash },
+        })
+        .returning();
+
+      await Promise.all([
+        db.delete(sessions).where(eq(sessions.userId, user.id)),
+        db.delete(apiTokens).where(eq(apiTokens.userId, user.id)),
+      ]);
+      await db.delete(quotes).where(eq(quotes.userId, user.id));
+      await db.delete(tags).where(eq(tags.userId, user.id));
+
+      return c.json({ ok: true });
+    });
+  }
 
   app.doc("/openapi.json", openApiDocument);
   if (process.env.NODE_ENV !== "production") {

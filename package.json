@@ -20,12 +20,17 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "devDependencies": {
-    "@playwright/test": "^1.54.1",
-    "concurrently": "10.0.0",
-    "drizzle-kit": "^0.31.4",
-    "oxfmt": "0.53.0",
-    "oxlint": "1.68.0",
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "@playwright/test": "1.60.0",
+    "concurrently": "10.0.3",
+    "drizzle-kit": "0.31.10",
+    "esbuild": "0.28.1",
+    "oxfmt": "0.54.0",
+    "oxlint": "1.69.0",
+    "typescript": "6.0.3",
+    "vite": "8.0.16",
+    "vitest": "4.1.8"
+  },
+  "overrides": {
+    "esbuild": "0.28.1"
   }
 }

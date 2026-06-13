@@ -11,8 +11,18 @@ describe("contracts", () => {
       text: "Keep it.",
       tags: ["note"],
     });
-    expect(() => createQuoteSchema.parse({ text: "", tags: [] })).toThrow(
-      "String must contain at least 1 character(s)",
+    const invalidQuote = createQuoteSchema.safeParse({ text: "", tags: [] });
+
+    expect(invalidQuote.success).toBe(false);
+    if (invalidQuote.success) {
+      throw new Error("Expected quote validation to fail.");
+    }
+    expect(invalidQuote.error.issues).toContainEqual(
+      expect.objectContaining({
+        code: "too_small",
+        minimum: 1,
+        path: ["text"],
+      }),
     );
   });
 });

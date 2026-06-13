@@ -145,7 +145,5 @@ function json(value: unknown, status = 200): Response {
 }
 
 function deleteRequests() {
-  return vi
-    .mocked(fetch)
-    .mock.calls.filter(([, init]) => init?.method === "DELETE");
+  return vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "DELETE");
 }
