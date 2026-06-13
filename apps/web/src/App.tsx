@@ -10,9 +10,9 @@ import {
   Trash2,
 } from "lucide-react";
 import type {
-  FormEvent,
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
+  SubmitEventHandler,
 } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as api from "./api";
@@ -264,16 +264,16 @@ function QuoteView({
 function getQuoteSize(text: string) {
   const length = text.trim().length;
 
-  if (length < 80) {
-    return "clamp(2.9rem, 7vw, 5.6rem)";
+  switch (true) {
+    case length < 80:
+      return "clamp(2.9rem, 7vw, 5.6rem)";
+    case length < 180:
+      return "clamp(2.35rem, 5.5vw, 4.4rem)";
+    case length < 320:
+      return "clamp(1.85rem, 4.2vw, 3.3rem)";
+    default:
+      return "clamp(1.45rem, 3.2vw, 2.35rem)";
   }
-  if (length < 180) {
-    return "clamp(2.35rem, 5.5vw, 4.4rem)";
-  }
-  if (length < 320) {
-    return "clamp(1.85rem, 4.2vw, 3.3rem)";
-  }
-  return "clamp(1.45rem, 3.2vw, 2.35rem)";
 }
 
 function Login({ onLogin }: { onLogin: (email: string) => void }) {
@@ -281,7 +281,7 @@ function Login({ onLogin }: { onLogin: (email: string) => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  async function onSubmit(event: FormEvent) {
+  const onSubmit: SubmitEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
     try {
       await api.login(email, password);
@@ -289,7 +289,7 @@ function Login({ onLogin }: { onLogin: (email: string) => void }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not log in");
     }
-  }
+  };
 
   return (
     <main className="login">
@@ -449,10 +449,10 @@ function QuoteDialog({
     [author, source, tags, text],
   );
 
-  async function onSubmit(event: FormEvent) {
+  const onSubmit: SubmitEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
     onSave(quote ? await api.updateQuote(quote.id, payload) : await api.createQuote(payload));
-  }
+  };
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLDialogElement>) {
     if (event.key !== "Escape") {
@@ -526,7 +526,7 @@ function DeleteQuoteDialog({
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function onSubmit(event: FormEvent) {
+  const onSubmit: SubmitEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
     setError(null);
     setIsDeleting(true);
@@ -536,7 +536,7 @@ function DeleteQuoteDialog({
       setError(err instanceof Error ? err.message : "Could not delete quote");
       setIsDeleting(false);
     }
-  }
+  };
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLDialogElement>) {
     if (event.key !== "Escape") {
