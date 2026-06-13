@@ -19,22 +19,29 @@ describe("App", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith("/me")) return json({ email: "reader@example.com" });
-        if (url.includes("/quotes/random")) return json(quote);
-        if (url.includes("/quotes?"))
+        if (url.endsWith("/me")) {
+          return json({ email: "reader@example.com" });
+        }
+        if (url.includes("/quotes/random")) {
+          return json(quote);
+        }
+        if (url.includes("/quotes?")) {
           return json([
             quote,
             { ...quote, id: "99999999-9999-4999-8999-999999999999", text: "Second quote." },
           ]);
-        if (url.includes("/search"))
+        }
+        if (url.includes("/search")) {
           return json({
             quotes: [quote],
             authors: ["Ada"],
             sources: ["Notebook"],
             tags: quote.tags,
           });
-        if (url.endsWith("/quotes") && init?.method === "POST")
+        }
+        if (url.endsWith("/quotes") && init?.method === "POST") {
           return json({ ...quote, text: "New quote." }, 201);
+        }
         return json({ ok: true });
       }),
     );

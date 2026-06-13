@@ -38,9 +38,15 @@ export async function updateQuote(
   const values: Partial<typeof quotes.$inferInsert> = {
     updatedAt: touchUpdatedAt as unknown as Date,
   };
-  if ("text" in input) values.text = input.text;
-  if ("author" in input) values.author = emptyToNull(input.author);
-  if ("source" in input) values.source = emptyToNull(input.source);
+  if ("text" in input) {
+    values.text = input.text;
+  }
+  if ("author" in input) {
+    values.author = emptyToNull(input.author);
+  }
+  if ("source" in input) {
+    values.source = emptyToNull(input.source);
+  }
 
   const [quote] = await db
     .update(quotes)
@@ -145,8 +151,12 @@ export async function searchLibrary(db: Db, userId: string, term: string) {
 
 async function quoteConditions(db: Db, userId: string, filters: QuoteFilters) {
   const conditions = [eq(quotes.userId, userId)];
-  if (filters.author) conditions.push(eq(quotes.author, filters.author));
-  if (filters.source) conditions.push(eq(quotes.source, filters.source));
+  if (filters.author) {
+    conditions.push(eq(quotes.author, filters.author));
+  }
+  if (filters.source) {
+    conditions.push(eq(quotes.source, filters.source));
+  }
   if (filters.tag) {
     const slug = slugifyTag(filters.tag);
     const tagged = await db

@@ -60,11 +60,15 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (user) void loadRandom();
+    if (user) {
+      void loadRandom();
+    }
   }, [loadRandom, user]);
 
   useEffect(() => {
-    if (user && mode === "sequential") void loadSequential();
+    if (user && mode === "sequential") {
+      void loadSequential();
+    }
   }, [loadSequential, mode, user]);
 
   useEffect(() => {
@@ -73,10 +77,12 @@ export function App() {
         event.preventDefault();
         setCommandOpen(true);
       }
-      if (mode === "sequential" && event.key === "ArrowRight")
+      if (mode === "sequential" && event.key === "ArrowRight") {
         setIndex((value) => Math.min(quotes.length - 1, value + 1));
-      if (mode === "sequential" && event.key === "ArrowLeft")
+      }
+      if (mode === "sequential" && event.key === "ArrowLeft") {
         setIndex((value) => Math.max(0, value - 1));
+      }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -190,7 +196,9 @@ export function App() {
           onSave={(quote) => {
             setRandomQuote(quote);
             setEditorQuote(null);
-            if (mode === "sequential") void loadSequential();
+            if (mode === "sequential") {
+              void loadSequential();
+            }
           }}
         />
       )}
@@ -209,8 +217,12 @@ export function App() {
   async function handleDelete(quote: Quote) {
     await api.removeQuote(quote.id);
     setRandomQuote(null);
-    if (mode === "random") await loadRandom();
-    if (mode === "sequential") await loadSequential();
+    if (mode === "random") {
+      await loadRandom();
+    }
+    if (mode === "sequential") {
+      await loadSequential();
+    }
   }
 }
 
@@ -252,9 +264,15 @@ function QuoteView({
 function getQuoteSize(text: string) {
   const length = text.trim().length;
 
-  if (length < 80) return "clamp(2.9rem, 7vw, 5.6rem)";
-  if (length < 180) return "clamp(2.35rem, 5.5vw, 4.4rem)";
-  if (length < 320) return "clamp(1.85rem, 4.2vw, 3.3rem)";
+  if (length < 80) {
+    return "clamp(2.9rem, 7vw, 5.6rem)";
+  }
+  if (length < 180) {
+    return "clamp(2.35rem, 5.5vw, 4.4rem)";
+  }
+  if (length < 320) {
+    return "clamp(1.85rem, 4.2vw, 3.3rem)";
+  }
   return "clamp(1.45rem, 3.2vw, 2.35rem)";
 }
 
@@ -325,19 +343,25 @@ function CommandDialog(props: {
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
-      if (query.trim()) void api.search(query).then(setResult);
+      if (query.trim()) {
+        void api.search(query).then(setResult);
+      }
     }, 150);
     return () => window.clearTimeout(timeout);
   }, [query]);
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLDialogElement>) {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape") {
+      return;
+    }
     event.preventDefault();
     props.onClose();
   }
 
   function onBackdropMouseDown(event: ReactMouseEvent<HTMLDialogElement>) {
-    if (event.target !== event.currentTarget) return;
+    if (event.target !== event.currentTarget) {
+      return;
+    }
     props.onClose();
   }
 
@@ -431,13 +455,17 @@ function QuoteDialog({
   }
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLDialogElement>) {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape") {
+      return;
+    }
     event.preventDefault();
     onClose();
   }
 
   function onBackdropMouseDown(event: ReactMouseEvent<HTMLDialogElement>) {
-    if (event.target !== event.currentTarget) return;
+    if (event.target !== event.currentTarget) {
+      return;
+    }
     onClose();
   }
 
@@ -511,13 +539,19 @@ function DeleteQuoteDialog({
   }
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLDialogElement>) {
-    if (event.key !== "Escape") return;
+    if (event.key !== "Escape") {
+      return;
+    }
     event.preventDefault();
-    if (!isDeleting) onClose();
+    if (!isDeleting) {
+      onClose();
+    }
   }
 
   function onBackdropMouseDown(event: ReactMouseEvent<HTMLDialogElement>) {
-    if (event.target !== event.currentTarget || isDeleting) return;
+    if (event.target !== event.currentTarget || isDeleting) {
+      return;
+    }
     onClose();
   }
 
@@ -548,8 +582,14 @@ function DeleteQuoteDialog({
 
 function filterToParams(filter: ReaderFilter): URLSearchParams {
   const params = new URLSearchParams();
-  if (filter.tag) params.set("tag", filter.tag);
-  if (filter.author) params.set("author", filter.author);
-  if (filter.source) params.set("source", filter.source);
+  if (filter.tag) {
+    params.set("tag", filter.tag);
+  }
+  if (filter.author) {
+    params.set("author", filter.author);
+  }
+  if (filter.source) {
+    params.set("source", filter.source);
+  }
   return params;
 }

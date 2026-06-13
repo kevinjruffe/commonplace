@@ -23,8 +23,11 @@ async function shutdown() {
   httpServer.closeAllConnections?.();
   await new Promise<void>((resolve, reject) => {
     httpServer.close((error) => {
-      if (error) reject(error);
-      else resolve();
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
     });
   });
   await db.close();
