@@ -14,6 +14,7 @@
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
     "test": "npm run test --workspaces --if-present",
+    "test:coverage": "npm run test:coverage --workspaces --if-present",
     "test:e2e": "playwright test",
     "typecheck": "npm run build -w @commonplace/contracts && npm run typecheck --workspaces --if-present",
     "db:generate": "drizzle-kit generate",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.60.0",
+    "@vitest/coverage-v8": "4.1.8",
     "concurrently": "10.0.3",
     "drizzle-kit": "0.31.10",
     "esbuild": "0.28.1",

@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "dev": "nodemon --watch src --ext ts --delay 500ms --signal SIGTERM --exec \"tsx src/server.ts\"",
     "test": "vitest run -c vitest.config.ts",
+    "test:coverage": "vitest run -c vitest.config.ts --coverage",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

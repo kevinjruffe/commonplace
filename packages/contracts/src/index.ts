@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+const tagListSchema = z.array(z.string().trim().min(1).max(80)).max(32);
+const quoteInputSchema = z.object({
+  text: z.string().trim().min(1).max(5000),
+  author: z.string().trim().max(240).optional().nullable(),
+  source: z.string().trim().max(500).optional().nullable(),
+  tags: tagListSchema,
+});
+
 export const tagSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
@@ -28,14 +36,11 @@ export const listQuotesQuerySchema = quoteFilterSchema.extend({
   order: z.enum(["oldest", "newest"]).default("oldest"),
 });
 
-export const createQuoteSchema = z.object({
-  text: z.string().trim().min(1).max(5000),
-  author: z.string().trim().max(240).optional().nullable(),
-  source: z.string().trim().max(500).optional().nullable(),
-  tags: z.array(z.string().trim().min(1).max(80)).max(32).default([]),
+export const createQuoteSchema = quoteInputSchema.extend({
+  tags: tagListSchema.default([]),
 });
 
-export const updateQuoteSchema = createQuoteSchema
+export const updateQuoteSchema = quoteInputSchema
   .partial()
   .refine((value) => Object.keys(value).length > 0, "At least one field must be provided");
 
