@@ -286,8 +286,10 @@ textarea {
 
 .command {
   align-content: start;
-  max-height: min(680px, calc(100vh - 2rem));
-  overflow: auto;
+  max-height: min(680px, calc(100dvh - 2rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   width: min(100%, 640px);
 }
 
@@ -346,7 +348,7 @@ textarea {
   }
 
   .command {
-    max-height: none;
+    max-height: calc(100dvh - 1rem);
   }
 
   .editor textarea {
