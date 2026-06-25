@@ -162,6 +162,7 @@ export function createApp(db: Db) {
   });
 
   app.use("/assets/*", serveStatic({ root: webDist }));
+  app.use("/favicon-book-open.svg", serveStatic({ root: webDist }));
   app.use("*", serveStatic({ path: `${webDist}/index.html` }));
 
   return app;
