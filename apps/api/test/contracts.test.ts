@@ -1,16 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { createQuoteSchema, slugifyTag } from "@commonplace/contracts";
+import {
+  createQuoteSchema,
+  listQuotesQuerySchema,
+  slugifyTag,
+  updateQuoteSchema,
+} from "@commonplace/contracts";
 
-describe("contracts", () => {
+describe("API request contracts", () => {
   it("normalizes tag slugs for reliable filtering", () => {
     expect(slugifyTag("  Literary Criticism  ")).toBe("literary-criticism");
+    expect(slugifyTag("Café & Essays")).toBe("caf-essays");
   });
 
-  it("validates quote creation input", () => {
-    expect(createQuoteSchema.parse({ text: "Keep it.", tags: ["note"] })).toMatchObject({
+  it("trims quote creation input and supplies an empty tag list by default", () => {
+    expect(
+      createQuoteSchema.parse({
+        text: "  Keep it.  ",
+        author: "  Ada  ",
+        source: "  Notebook  ",
+      }),
+    ).toEqual({
       text: "Keep it.",
-      tags: ["note"],
+      author: "Ada",
+      source: "Notebook",
+      tags: [],
     });
+  });
+
+  it("rejects empty quote text with a field-specific validation issue", () => {
     const invalidQuote = createQuoteSchema.safeParse({ text: "", tags: [] });
 
     expect(invalidQuote.success).toBe(false);
@@ -24,5 +41,25 @@ describe("contracts", () => {
         path: ["text"],
       }),
     );
+  });
+
+  it("preserves omitted fields in quote updates and rejects empty patches", () => {
+    expect(updateQuoteSchema.parse({ text: "  Changed  " })).toEqual({ text: "Changed" });
+    expect(updateQuoteSchema.parse({ tags: [] })).toEqual({ tags: [] });
+    expect(updateQuoteSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("coerces pagination values and applies stable list defaults", () => {
+    expect(listQuotesQuerySchema.parse({ limit: "10", offset: "2", order: "newest" })).toEqual({
+      limit: 10,
+      offset: 2,
+      order: "newest",
+    });
+    expect(listQuotesQuerySchema.parse({})).toEqual({
+      limit: 50,
+      offset: 0,
+      order: "oldest",
+    });
+    expect(listQuotesQuerySchema.safeParse({ limit: "101" }).success).toBe(false);
   });
 });
