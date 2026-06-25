@@ -359,7 +359,10 @@ describe("Login", () => {
       }),
     );
     render(<App />);
-    fireEvent.change(await screen.findByLabelText("Email"), {
+    const emailInput = await screen.findByLabelText("Email");
+    expect(emailInput).toHaveValue("");
+    expect(emailInput).toHaveAttribute("placeholder", "reader@example.com");
+    fireEvent.change(emailInput, {
       target: { value: "new-reader@example.com" },
     });
     fireEvent.change(await screen.findByLabelText("Password"), {
@@ -388,6 +391,9 @@ describe("Login", () => {
       ),
     );
     render(<App />);
+    fireEvent.change(await screen.findByLabelText("Email"), {
+      target: { value: "reader@example.com" },
+    });
     fireEvent.change(await screen.findByLabelText("Password"), {
       target: { value: "wrong-password" },
     });

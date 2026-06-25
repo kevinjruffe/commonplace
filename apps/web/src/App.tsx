@@ -277,7 +277,7 @@ function getQuoteSize(text: string) {
 }
 
 function Login({ onLogin }: { onLogin: (email: string) => void }) {
-  const [email, setEmail] = useState("reader@example.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -301,6 +301,7 @@ function Login({ onLogin }: { onLogin: (email: string) => void }) {
             aria-label="Email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            placeholder="reader@example.com"
             type="email"
             required
           />
