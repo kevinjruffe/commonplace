@@ -27,6 +27,14 @@ describe("API request contracts", () => {
     });
   });
 
+  it("preserves internal quote line breaks while trimming outer whitespace", () => {
+    expect(
+      createQuoteSchema.parse({
+        text: "  First line\nSecond line\n\nFourth line  ",
+      }).text,
+    ).toBe("First line\nSecond line\n\nFourth line");
+  });
+
   it("rejects empty quote text with a field-specific validation issue", () => {
     const invalidQuote = createQuoteSchema.safeParse({ text: "", tags: [] });
 
