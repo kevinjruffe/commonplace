@@ -151,6 +151,8 @@ button:disabled {
   letter-spacing: 0;
   line-height: 1.08;
   margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .quote footer {

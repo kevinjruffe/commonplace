@@ -60,6 +60,26 @@ describe("App", () => {
     expect(requests("GET", "/quotes/random?")).toHaveLength(1);
   });
 
+  it("renders poetry line breaks without flattening the saved text", async () => {
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/me")) {
+        return json({ email: "reader@example.com" });
+      }
+      return json({
+        ...quote,
+        text: "First line\nSecond line\n\nFourth line",
+      });
+    });
+
+    const { container } = render(<App />);
+
+    await screen.findByText("First line Second line Fourth line");
+    const blockquote = container.querySelector("blockquote");
+    expect(blockquote).not.toBeNull();
+    expect(blockquote?.textContent).toBe("First line\nSecond line\n\nFourth line");
+  });
+
   it("loads the ordered library and exposes bounded sequential controls", async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "Sequential" }));
